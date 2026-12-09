@@ -1,0 +1,109 @@
+openapi: 3.0.3
+info:
+  title: API de inventario de videojuegos
+  version: 1.0.0
+servers:
+  - url: /
+paths:
+  /api/juegos:
+    get:
+      summary: Listar juegos
+      responses:
+        '200':
+          description: Lista de juegos
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Juego' } }
+        '500': { $ref: '#/components/responses/ErrorInterno' }
+    post:
+      summary: Crear juego
+      requestBody: { $ref: '#/components/requestBodies/Juego' }
+      responses:
+        '201':
+          description: Juego creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Juego' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '500': { $ref: '#/components/responses/ErrorInterno' }
+  /api/juegos/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
+    get:
+      summary: Obtener un juego
+      responses:
+        '200':
+          description: Juego encontrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Juego' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorInterno' }
+    put:
+      summary: Reemplazar un juego
+      requestBody: { $ref: '#/components/requestBodies/Juego' }
+      responses:
+        '200':
+          description: Juego actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Juego' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorInterno' }
+    delete:
+      summary: Eliminar un juego
+      responses:
+        '200':
+          description: Juego eliminado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensaje: { type: string }
+                  juego: { $ref: '#/components/schemas/Juego' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorInterno' }
+components:
+  schemas:
+    JuegoInput:
+      type: object
+      required: [titulo, plataforma, precio, stock]
+      properties:
+        titulo: { type: string, example: Hades }
+        plataforma: { type: string, example: PC }
+        precio: { type: number, minimum: 0, example: 499 }
+        stock: { type: integer, minimum: 0, example: 8 }
+    Juego:
+      allOf:
+        - type: object
+          properties:
+            id: { type: integer, example: 1 }
+        - $ref: '#/components/schemas/JuegoInput'
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        detalles: { type: array, items: { type: string } }
+  requestBodies:
+    Juego:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/JuegoInput' }
+  responses:
+    Invalido:
+      description: Solicitud inválida
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NoEncontrado:
+      description: Recurso no encontrado
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    ErrorInterno:
+      description: Error interno del servidor
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
