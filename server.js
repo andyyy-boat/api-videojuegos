@@ -1,13 +1,22 @@
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
-const swaggerUi = require('swagger-ui-express');
-const YAML = require('yamljs');
 
 const app = express();
 app.use(express.json());
 
-const spec = YAML.load(path.join(__dirname, 'openapi.yaml'));
-app.use('/docs', swaggerUi.serve, swaggerUi.setup(spec));
+const spec = fs.readFileSync(path.join(__dirname, 'openapi.yaml'), 'utf8');
+const CDN = 'https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14';
+
+// Swagger UI cargado desde CDN (funciona en Vercel y en local)
+app.get('/openapi.yaml', (req, res) => res.type('text/yaml').send(spec));
+app.get('/docs', (req, res) => res.send(`<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Documentación API</title>
+<link rel="stylesheet" href="${CDN}/swagger-ui.css"></head>
+<body><div id="ui"></div>
+<script src="${CDN}/swagger-ui-bundle.js"></script>
+<script>SwaggerUIBundle({ url: '/openapi.yaml', dom_id: '#ui' });</script>
+</body></html>`));
 app.get('/', (req, res) => res.redirect('/docs'));
 
 // Datos en memoria: se reinician al reiniciar el servidor
@@ -70,5 +79,9 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Error interno del servidor' });
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`API en puerto ${PORT}`));
+if (require.main === module) {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => console.log(`API en puerto ${PORT}`));
+}
+
+module.exports = app;
